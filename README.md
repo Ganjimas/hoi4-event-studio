@@ -1,27 +1,55 @@
-[Uploading README (2).md…]()
-# hoi4-event-studio# HoI4 Event & News Studio
+[README (3).md](https://github.com/user-attachments/files/36513554/README.3.md)
+# HoI4 Event & News Studio
 
-A free, single-file web studio for creating custom **World News newspapers**, **National Events**, and **Super Events** in the style of **Hearts of Iron IV** (including *Kaiserreich* and *The New Order* themes).
+[Русский](#-описание-проекта) | [English](#-project-overview)
 
-Works 100% offline in a single `index.html` file with zero external dependencies.
+> **[Открыть студию онлайн / Launch Live Studio](https://ganjimas.github.io/hoi4-event-studio/)**
 
-## Features
+---
 
-- **3 Authentic Card Formats:**
-  - **World News (Мировая газета):** Classic newspaper clipping with masthead, issue date, optional photo caption, and classification stamp.
-  - **Event Window (Окно ивента):** Dark in-game event dialog with picture frame and description box.
-  - **Super Event (Супер-ивент):** Widescreen dramatic banner with large artwork and centered quote.
-- **3 Built-in Visual Themes:** Switch between **Vanilla HoI4**, **Kaiserreich**, and **The New Order (TNO)** color palettes across all formats.
-- **Custom Header Flag / Icon:** Upload any country flag or emblem to display right inside the header.
+## 🇷🇺 Описание проекта
+
+Бесплатный автономный веб-редактор в одном файле (`index.html`) для создания кастомных **мировых газет**, **окон событий (ивентов)** и **супер-ивентов** в стиле **Hearts of Iron IV** (включая темы *Kaiserreich* и *The New Order*).
+
+Работает полностью локально и без интернета — не требует установки программ, серверов или сторонних библиотек.
+
+### Основные возможности
+- **3 аутентичных формата карточек:**
+  - **Мировая газета (`World News`):** классическая газетная вырезка с шапкой издания, датой выпуска, подписью под фото и красным штампом.
+  - **Окно ивента (`Event Window`):** тёмное внутриигровое окно события государства с рамкой для иллюстрации и блоком описания.
+  - **Супер-ивент (`Super Event`):** широкоформатный атмосферный баннер с крупным артом и цитатой по центру.
+- **3 цветовые темы:** переключение между **Vanilla HoI4**, **Kaiserreich** и **The New Order (TNO)** для всех форматов.
+- **Кастомный флаг или иконка в шапке:** загрузка любого флага страны или эмблемы прямо в заголовок карточки.
+- **Конструктор кнопок ответа:** добавление до 4 вариантов реакции с настраиваемыми игровыми эффектами (зелёного или красного цвета).
+- **Быстрая вставка скриншотов (`Ctrl + V`) и ретро-фильтр:** мгновенная вставка картинок из буфера обмена с опциональным ч/б фильтром старой печати.
+- **Экспорт в `.PNG` высокого разрешения:** рендеринг через HTML5 Canvas в двойном разрешении (`2x DPR`) — скачивание работает даже при запуске файла напрямую с диска.
+- **Двуязычный интерфейс (`RU / EN`):** переключение языка меню и встроенных шаблонов в один клик.
+
+### Как запустить локально
+1. Скачайте файл `index.html` из этого репозитория.
+2. Откройте его двойным кликом в любом современном браузере (Chrome, Edge, Firefox, Яндекс Браузер).
+
+---
+
+## 🇬🇧 Project Overview
+
+A free, single-file offline web studio (`index.html`) for creating custom **World News newspapers**, **National Events**, and **Super Events** in the style of **Hearts of Iron IV** (including *Kaiserreich* and *The New Order* themes).
+
+Works 100% offline with zero external dependencies.
+
+### Features
+- **3 Authentic Card Formats:** **World News** clipping, **National Event** window, and widescreen **Super Event** banner.
+- **3 Built-in Visual Themes:** Switch between **Vanilla HoI4**, **Kaiserreich**, and **The New Order (TNO)** across all modes.
+- **Custom Header Flag / Icon:** Upload any country flag or emblem right into the header.
 - **Interactive Choice Buttons:** Add up to 4 response buttons with customizable positive (green) or negative (red) tooltip effects.
 - **Instant Clipboard Paste (`Ctrl + V`) & B&W Vintage Filter:** Paste screenshots directly from your clipboard with an optional retro print filter.
-- **High-Res `.PNG` Export:** Renders directly on HTML5 Canvas at 2x resolution for crisp, instant downloads—even when opened locally from disk.
-- **Bilingual Interface (`RU / EN`):** Switch UI language and built-in presets in one click.
+- **High-Res `.PNG` Export:** Renders directly on HTML5 Canvas at `2x` resolution for crisp, instant downloads—even when opened locally from disk.
+- **Bilingual UI (`RU / EN`):** Switch interface language and built-in presets in one click.
 
-## Quick Start & GitHub Pages Hosting
+---
 
-1. Download `index.html` and open it in any modern browser.
-2. To host online for free:
-   - Upload `index.html` to your GitHub repository.
-   - Go to **Settings -> Pages -> Build and deployment -> Branch**, select `main`, and click **Save**.
-   - Your studio will be live at `https://<your-username>.github.io/<repo-name>/`.
+## Автор / Author
+
+**Димитрий Уральчик** — [GitHub](https://github.com/Ganjimas/hoi4-event-studio)
+
+Лицензия / License: **MIT**
