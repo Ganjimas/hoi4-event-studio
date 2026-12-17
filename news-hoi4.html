@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HoI4 Event &amp; News Studio</title>
+<style>
+  :root {
+    --bg: #141615;
+    --panel: #1e211f;
+    --panel2: #171918;
+    --border: #383d39;
+    --gold: #c8a86b;
+    --text: #e6e4de;
+    --muted: #939792;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; height: 100vh; display: flex; overflow: hidden; }
+  .sidebar { width: 410px; min-width: 360px; background: var(--panel); border-right: 2px solid var(--border); display: flex; flex-direction: column; }
+  .hdr { padding: 12px 16px; background: #111312; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .hdr h1 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); }
+  .scroll { padding: 12px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .box { background: var(--panel2); border: 1px solid #2d322e; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .stitle { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--gold); font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .r2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .tab { background: #111312; border: 1px solid var(--border); color: var(--muted); padding: 6px 4px; font-size: 11px; font-weight: 700; text-align: center; border-radius: 3px; cursor: pointer; text-transform: uppercase; }
+  .tab.active { background: #2b302c; border-color: var(--gold); color: var(--gold); }
+  select, input[type="text"], textarea { background: #111312; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 3px; font-size: 13px; width: 100%; font-family: inherit; }
+  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--gold); }
+  textarea { resize: vertical; min-height: 85px; line-height: 1.4; }
+  .btn { background: #2b302c; border: 1px solid #494f4a; color: var(--text); padding: 6px 10px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .btn:hover { background: #383e39; border-color: var(--gold); }
+  .btn-gold { background: linear-gradient(180deg, #bfa05d, #8f7036); border: 1px solid #e3c485; color: #14110b; text-transform: uppercase; font-weight: 700; }
+  .btn-danger { color: #e37e78; border-color: #5c3230; }
+  .fbox { border: 1px dashed #555c56; padding: 8px; border-radius: 3px; text-align: center; background: #111312; cursor: pointer; font-size: 12px; color: var(--muted); }
+  .fbox:hover { border-color: var(--gold); color: var(--text); }
+  .opt-row { background: #111312; border: 1px solid #2d322e; padding: 6px; border-radius: 3px; display: flex; flex-direction: column; gap: 5px; }
+  .opt-top { display: flex; gap: 5px; align-items: center; }
+  .stage { flex: 1; overflow-y: auto; padding: 24px; background: radial-gradient(circle, #242826 0%, #101211 100%); display: flex; flex-direction: column; align-items: center; }
+  .toolbar { width: 100%; max-width: 700px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; }
+  #previewCanvas { max-width: 100%; height: auto; box-shadow: 0 18px 45px rgba(0,0,0,0.8); }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="hdr">
+    <h1 id="tTitle">HoI4 Event &amp; News Studio</h1>
+    <button class="btn" id="langBtn" onclick="toggleLang()">EN</button>
+  </div>
+
+  <div class="scroll">
+    <div class="box">
+      <div class="stitle"><span id="tFormat">Формат и тема</span></div>
+      <div class="tabs">
+        <div class="tab active" data-m="news" id="tabNews" onclick="setMode('news')">Газета</div>
+        <div class="tab" data-m="event" id="tabEvent" onclick="setMode('event')">Ивент</div>
+        <div class="tab" data-m="super" id="tabSuper" onclick="setMode('super')">Супер-ивент</div>
+      </div>
+      <div class="r2">
+        <div>
+          <label id="tTheme">Цветовая тема</label>
+          <select id="themeSel" onchange="renderCanvas()">
+            <option value="vanilla">Vanilla HoI4</option>
+            <option value="kr">Kaiserreich</option>
+            <option value="tno">The New Order (TNO)</option>
+          </select>
+        </div>
+        <div>
+          <label id="tStamp">Штамп / Гриф</label>
+          <input type="text" id="stampIn" placeholder="ЭКСТРЕННЫЙ ВЫПУСК" oninput="renderCanvas()">
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="stitle"><span id="tHeadSec">Шапка и флаг</span></div>
+      <div class="r2">
+        <div>
+          <label id="tPaper">Издание / Подзаголовок</label>
+          <input type="text" id="paperIn" value="МИРОВЫЕ ВЕСТИ" oninput="renderCanvas()">
+        </div>
+        <div>
+          <label id="tDate">Дата / Выпуск</label>
+          <input type="text" id="dateIn" value="ВЫПУСК №1 • 1939" oninput="renderCanvas()">
+        </div>
+      </div>
+      <div class="r2">
+        <div>
+          <label id="tFlag">Флаг / Иконка в шапке</label>
+          <div class="fbox" onclick="document.getElementById('flagFile').click()">
+            <span id="flagLbl">+ Загрузить флаг</span>
+            <input type="file" id="flagFile" accept="image/*" style="display:none" onchange="loadFlag(event)">
+          </div>
+        </div>
+        <div>
+          <label id="tCap">Подпись под фото</label>
+          <input type="text" id="capIn" placeholder="С места событий" oninput="renderCanvas()">
+        </div>
+      </div>
+      <div id="clearFlagWrap" style="display:none; text-align:right;">
+        <button class="btn btn-danger" style="padding:2px 8px; font-size:11px;" onclick="clearFlag()">Убрать флаг</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="stitle">
+        <span id="tImgSec">Картинка / Скриншот</span>
+        <button class="btn btn-danger" id="clearImgBtn" style="display:none; padding:2px 7px; font-size:11px;" onclick="clearImg()">✕</button>
+      </div>
+      <div class="fbox" onclick="document.getElementById('imgFile').click()">
+        <span id="imgLbl">Выбрать файл или вставить (Ctrl+V)</span>
+        <input type="file" id="imgFile" accept="image/*" style="display:none" onchange="loadMainImg(event)">
+      </div>
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-top:2px;">
+        <input type="checkbox" id="chkVintage" checked onchange="renderCanvas()">
+        <span id="tVintage">Ч/Б газетный ретро-фильтр</span>
+      </label>
+    </div>
+
+    <div class="box">
+      <div class="stitle">
+        <span id="tTextSec">Заголовок и текст</span>
+        <button class="btn" id="rndBtn" style="padding:2px 7px; font-size:11px;" onclick="randomPreset()">Шаблон</button>
+      </div>
+      <div>
+        <label id="tHdl">Заголовок</label>
+        <input type="text" id="hdlIn" value="Падение Парижа!" oninput="renderCanvas()">
+      </div>
+      <div>
+        <label id="tBody">Текст / Цитата</label>
+        <textarea id="bodyIn" oninput="renderCanvas()">Сегодня утром передовые части вошли в столицу Франции. Правительство в спешке покинуло город, а на улицах устанавливается новый порядок. Мировые столицы в шоке от стремительности происходящего.</textarea>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="stitle">
+        <span id="tOpts">Кнопки ответа (до 4 шт.)</span>
+        <button class="btn" style="padding:2px 7px; font-size:11px;" onclick="addOpt()">+ Кнопка</button>
+      </div>
+      <div id="optsBox" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+</aside>
+
+<main class="stage">
+  <div class="toolbar">
+    <span id="tHint" style="font-size:12px; color:var(--muted);">Вставка скриншота из буфера: Ctrl+V</span>
+    <button class="btn btn-gold" id="dlBtn" onclick="downloadPNG()">Скачать картинку (.PNG)</button>
+  </div>
+  <canvas id="previewCanvas"></canvas>
+</main>
+
+<script>
+  let lang = 'ru';
+  let mode = 'news';
+  let mainImg = null;
+  let flagImg = null;
+  let opts = [{ text: 'Мы живём в интересные времена.', eff: '', neg: false }];
+
+  const THEMES = {
+    vanilla: {
+      newsBg1: '#ebe1cc', newsBg2: '#cfc0a3', newsBorder: '#26211c', newsInk: '#1c1916', newsSoft: '#4a433a',
+      evBg1: '#2b302c', evBg2: '#1b1e1c', evBorder: '#6e624c', evTitle: '#f0e4cc', evText: '#dfd8c8',
+      btnBg1: '#3e443f', btnBg2: '#232724', btnBorder: '#73664f', btnText: '#f0e6d2',
+      supBg: '#141615', supBorder: '#75664c', supAccent: '#c8a86b'
+    },
+    kr: {
+      newsBg1: '#f2e3c6', newsBg2: '#d4be96', newsBorder: '#4a3519', newsInk: '#261a0c', newsSoft: '#5e472a',
+      evBg1: '#2c2723', evBg2: '#1a1715', evBorder: '#9c7840', evTitle: '#f5e2ba', evText: '#e6dcc8',
+      btnBg1: '#473d33', btnBg2: '#26201b', btnBorder: '#a37e46', btnText: '#f7ebd2',
+      supBg: '#171412', supBorder: '#9c7840', supAccent: '#d9a754'
+    },
+    tno: {
+      newsBg1: '#152529', newsBg2: '#0d171a', newsBorder: '#2b7a78', newsInk: '#7ef5eb', newsSoft: '#4ea8a1',
+      evBg1: '#142226', evBg2: '#0b1316', evBorder: '#2b7a78', evTitle: '#5ef2e6', evText: '#bfe3e0',
+      btnBg1: '#183338', btnBg2: '#0e1f22', btnBorder: '#3aa8a3', btnText: '#7bf7ed',
+      supBg: '#091012', supBorder: '#2b7a78', supAccent: '#48d1cc'
+    }
+  };
+
+  const I18N = {
+    ru: {
+      tFormat: 'Формат и тема', tabNews: 'Газета', tabEvent: 'Ивент', tabSuper: 'Супер-ивент',
+      tTheme: 'Цветовая тема', tStamp: 'Штамп / Гриф', tHeadSec: 'Шапка и флаг',
+      tPaper: 'Издание / Подзаголовок', tDate: 'Дата / Выпуск', tFlag: 'Флаг / Иконка в шапке',
+      flagLbl: '+ Загрузить флаг', flagOk: 'Флаг загружен ✓', tCap: 'Подпись под фото',
+      tImgSec: 'Картинка / Скриншот', imgLbl: 'Выбрать файл или вставить (Ctrl+V)',
+      imgOk: 'Картинка загружена ✓', tVintage: 'Ч/Б газетный ретро-фильтр',
+      tTextSec: 'Заголовок и текст', rndBtn: 'Шаблон', tHdl: 'Заголовок', tBody: 'Текст / Цитата',
+      tOpts: 'Кнопки ответа (до 4 шт.)', tHint: 'Вставка скриншота из буфера: Ctrl+V',
+      dlBtn: 'Скачать картинку (.PNG)', optPh: 'Текст кнопки...', effPh: 'Эффект (Полит. власть: +50)', neg: 'Красный'
+    },
+    en: {
+      tFormat: 'Format & Theme', tabNews: 'Newspaper', tabEvent: 'Event', tabSuper: 'Super Event',
+      tTheme: 'Color Theme', tStamp: 'Stamp / Tag', tHeadSec: 'Header & Flag',
+      tPaper: 'Newspaper / Subtitle', tDate: 'Date / Issue', tFlag: 'Header Flag / Icon',
+      flagLbl: '+ Upload Flag', flagOk: 'Flag loaded ✓', tCap: 'Photo Caption',
+      tImgSec: 'Image / Screenshot', imgLbl: 'Select file or paste (Ctrl+V)',
+      imgOk: 'Image loaded ✓', tVintage: 'B&W Vintage Filter',
+      tTextSec: 'Headline & Text', rndBtn: 'Template', tHdl: 'Headline', tBody: 'Body / Quote',
+      tOpts: 'Response Buttons (up to 4)', tHint: 'Paste screenshot from clipboard: Ctrl+V',
+      dlBtn: 'Download Image (.PNG)', optPh: 'Button text...', effPh: 'Effect (Political Power: +50)', neg: 'Red'
+    }
+  };
+
+  function toggleLang() {
+    lang = lang === 'ru' ? 'en' : 'ru';
+    document.getElementById('langBtn').textContent = lang === 'ru' ? 'EN' : 'RU';
+    const t = I18N[lang];
+    for (let k in t) {
+      const el = document.getElementById(k);
+      if (el) el.textContent = t[k];
+    }
+    document.getElementById('flagLbl').textContent = flagImg ? t.flagOk : t.flagLbl;
+    document.getElementById('imgLbl').textContent = mainImg ? t.imgOk : t.imgLbl;
+    renderOpts();
+    renderCanvas();
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.m === m));
+    renderCanvas();
+  }
+
+  function renderOpts() {
+    const t = I18N[lang];
+    document.getElementById('optsBox').innerHTML = opts.map((o, i) => `
+      <div class="opt-row">
+        <div class="opt-top">
+          <input type="text" value="${o.text.replace(/"/g, '&quot;')}" placeholder="${t.optPh}" oninput="opts[${i}].text=this.value;renderCanvas()">
+          ${opts.length > 1 ? `<button class="btn btn-danger" style="padding:4px 8px" onclick="opts.splice(${i},1);renderOpts();renderCanvas()">✕</button>` : ''}
+        </div>
+        <div class="opt-top">
+          <input type="text" value="${o.eff.replace(/"/g, '&quot;')}" placeholder="${t.effPh}" oninput="opts[${i}].eff=this.value;renderCanvas()">
+          <label style="display:flex;align-items:center;gap:4px;white-space:nowrap;margin:0;cursor:pointer">
+            <input type="checkbox" ${o.neg ? 'checked' : ''} onchange="opts[${i}].neg=this.checked;renderCanvas()"> ${t.neg}
+          </label>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addOpt() {
+    if (opts.length >= 4) return;
+    opts.push({ text: lang === 'ru' ? 'Интересный поворот...' : 'Interesting turn...', eff: '', neg: false });
+    renderOpts();
+    renderCanvas();
+  }
+
+  function fileToImage(file, cb) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => cb(img);
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function loadMainImg(e) {
+    fileToImage(e.target.files[0], img => {
+      mainImg = img;
+      document.getElementById('imgLbl').textContent = I18N[lang].imgOk;
+      document.getElementById('clearImgBtn').style.display = 'inline-block';
+      renderCanvas();
+    });
+  }
+
+  function loadFlag(e) {
+    fileToImage(e.target.files[0], img => {
+      flagImg = img;
+      document.getElementById('flagLbl').textContent = I18N[lang].flagOk;
+      document.getElementById('clearFlagWrap').style.display = 'block';
+      renderCanvas();
+    });
+  }
+
+  function clearImg() {
+    mainImg = null;
+    document.getElementById('imgFile').value = '';
+    document.getElementById('imgLbl').textContent = I18N[lang].imgLbl;
+    document.getElementById('clearImgBtn').style.display = 'none';
+    renderCanvas();
+  }
+
+  function clearFlag() {
+    flagImg = null;
+    document.getElementById('flagFile').value = '';
+    document.getElementById('flagLbl').textContent = I18N[lang].flagLbl;
+    document.getElementById('clearFlagWrap').style.display = 'none';
+    renderCanvas();
+  }
+
+  document.addEventListener('paste', e => {
+    const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+    for (let item of items) {
+      if (item.type.indexOf('image') === 0) {
+        fileToImage(item.getAsFile(), img => {
+          mainImg = img;
+          document.getElementById('imgLbl').textContent = I18N[lang].imgOk;
+          document.getElementById('clearImgBtn').style.display = 'inline-block';
+          renderCanvas();
+        });
+      }
+    }
+  });
+
+  function randomPreset() {
+    const presets = lang === 'ru' ? [
+      { m: 'news', p: 'МИРОВЫЕ ВЕСТИ', d: 'ВЫПУСК №18 • 1940', s: 'ЭКСТРЕННЫЙ ВЫПУСК', h: 'Котёл под Киевом замкнулся!', b: 'Танковые клинья соединились в тылу вражеской группировки. Пути снабжения полностью перерезаны, десятки дивизий оказались в безнадёжном окружении.', o: [{ text: 'Отличная новость!', eff: 'Поддержка войны: +5%', neg: false }] },
+      { m: 'event', p: 'Событие государства', d: '12 мая 1938', s: '', h: 'Реформа Генерального штаба', b: 'Молодые офицеры требуют сделать ставку на глубокие танковые прорывы вместо устаревшей позиционной доктрины.', o: [{ text: 'Поддержать новаторов!', eff: 'Опыт армии: +25', neg: false }, { text: 'Оставить как есть.', eff: 'Стабильность: +5%', neg: false }] },
+      { m: 'super', p: 'НОВАЯ ЭПОХА', d: '1945', s: '', h: 'ЗАКАТ ИМПЕРИЙ', b: '«Старый мир сгорел в огне великой войны, и теперь нам предстоит построить новый на его пепле.»', o: [{ text: 'Пусть свершится предначертанное.', eff: '', neg: false }] }
+    ] : [
+      { m: 'news', p: 'THE WORLD CHRONICLE', d: 'ISSUE #18 • 1940', s: 'BREAKING NEWS', h: 'Massive Encirclement Completed!', b: 'Armored spearheads have linked up behind enemy lines, severing all supply routes and trapping dozens of divisions.', o: [{ text: 'Excellent news!', eff: 'War Support: +5%', neg: false }] },
+      { m: 'event', p: 'National Event', d: 'May 12, 1938', s: '', h: 'General Staff Doctrine Debate', b: 'Younger officers advocate for rapid armored warfare over static defensive doctrines.', o: [{ text: 'Embrace mobile warfare!', eff: 'Army Experience: +25', neg: false }, { text: 'Stick to old ways.', eff: 'Stability: +5%', neg: false }] },
+      { m: 'super', p: 'A NEW DAWN', d: '1945', s: '', h: 'FALL OF EMPIRES', b: '“The old world is dying, and the new world struggles to be born.”', o: [{ text: 'So it begins.', eff: '', neg: false }] }
+    ];
+    const pick = presets[Math.floor(Math.random() * presets.length)];
+    setMode(pick.m);
+    document.getElementById('paperIn').value = pick.p;
+    document.getElementById('dateIn').value = pick.d;
+    document.getElementById('stampIn').value = pick.s;
+    document.getElementById('hdlIn').value = pick.h;
+    document.getElementById('bodyIn').value = pick.b;
+    opts = JSON.parse(JSON.stringify(pick.o));
+    renderOpts();
+    renderCanvas();
+  }
+
+  function wrapLines(ctx, text, maxWidth) {
+    if (!text) return [];
+    const paragraphs = text.split(/\r?\n/);
+    const lines = [];
+    for (let p of paragraphs) {
+      if (p.trim() === '') { lines.push(''); continue; }
+      const words = p.split(' ');
+      let cur = words[0] || '';
+      for (let i = 1; i < words.length; i++) {
+        const test = cur + ' ' + words[i];
+        if (ctx.measureText(test).width <= maxWidth) {
+          cur = test;
+        } else {
+          lines.push(cur);
+          cur = words[i];
+        }
+      }
+      lines.push(cur);
+    }
+    return lines;
+  }
+
+  function drawFilteredImage(ctx, img, x, y, w, h, vintage) {
+    ctx.save();
+    if (vintage) {
+      ctx.filter = 'grayscale(100%) contrast(116%) sepia(22%) brightness(95%)';
+    }
+    ctx.drawImage(img, x, y, w, h);
+    ctx.restore();
+  }
+
+  function drawButtons(ctx, W, startY, th) {
+    let y = startY;
+    const btnW = W - 96;
+    const btnX = 48;
+    for (let o of opts) {
+      const hasEff = o.eff && o.eff.trim().length > 0;
+      const btnH = hasEff ? 50 : 38;
+
+      const grad = ctx.createLinearGradient(0, y, 0, y + btnH);
+      grad.addColorStop(0, th.btnBg1);
+      grad.addColorStop(1, th.btnBg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(btnX, y, btnW, btnH);
+
+      ctx.strokeStyle = th.btnBorder;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(btnX, y, btnW, btnH);
+
+      ctx.fillStyle = th.btnText;
+      ctx.font = 'bold 14px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(o.text || '...', W / 2, hasEff ? y + 17 : y + btnH / 2);
+
+      if (hasEff) {
+        ctx.fillStyle = o.neg ? '#e06666' : '#93c47d';
+        ctx.font = '12px "Segoe UI", sans-serif';
+        ctx.fillText(o.eff, W / 2, y + 36);
+      }
+      y += btnH + 8;
+    }
+    return y;
+  }
+
+  function drawStamp(ctx, W, text) {
+    if (!text) return;
+    ctx.save();
+    ctx.translate(W - 95, 72);
+    ctx.rotate(0.12);
+    ctx.font = 'bold 13px "Courier New", monospace';
+    const tw = ctx.measureText(text.toUpperCase()).width;
+    const bw = tw + 18;
+    const bh = 26;
+    ctx.strokeStyle = 'rgba(145, 35, 29, 0.88)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+    ctx.fillStyle = 'rgba(145, 35, 29, 0.88)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text.toUpperCase(), 0, 1);
+    ctx.restore();
+  }
+
+  function renderCanvas() {
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const th = THEMES[document.getElementById('themeSel').value];
+
+    const paper = document.getElementById('paperIn').value.trim();
+    const dateStr = document.getElementById('dateIn').value.trim();
+    const stamp = document.getElementById('stampIn').value.trim();
+    const cap = document.getElementById('capIn').value.trim();
+    const hdl = document.getElementById('hdlIn').value.trim();
+    const body = document.getElementById('bodyIn').value.trim();
+    const vintage = document.getElementById('chkVintage').checked;
+
+    const W = mode === 'event' ? 580 : 680;
+    const pad = 28;
+    const innerW = W - pad * 2;
+
+    let imgH = 0;
+    if (mainImg) {
+      const ratio = mainImg.height / mainImg.width;
+      imgH = Math.min(310, Math.round(innerW * ratio));
+    }
+
+    ctx.font = mode === 'news' ? '16px Georgia, serif' : '15px "Segoe UI", sans-serif';
+    const bodyLines = wrapLines(ctx, body, innerW - 16);
+    const lineH = 23;
+    const bodyH = bodyLines.length > 0 ? bodyLines.length * lineH + 16 : 0;
+
+    let btnsH = 12;
+    for (let o of opts) btnsH += (o.eff && o.eff.trim() ? 50 : 38) + 8;
+
+    let H = 0;
+    if (mode === 'news') {
+      H = 135 + (mainImg ? imgH + (cap ? 28 : 14) : 0) + bodyH + btnsH + 24;
+    } else if (mode === 'event') {
+      H = 74 + (mainImg ? imgH + 16 : 0) + (bodyLines.length ? bodyH + 14 : 0) + btnsH + 22;
+    } else {
+      H = 92 + (mainImg ? imgH : 180) + (bodyLines.length ? bodyH + 18 : 0) + btnsH + 22;
+    }
+
+    const dpr = 2;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.scale(dpr, dpr);
+
+    let y = 0;
+
+    if (mode === 'news') {
+      const bgGrad = ctx.createRadialGradient(W/2, H/2, 40, W/2, H/2, W);
+      bgGrad.addColorStop(0, th.newsBg1);
+      bgGrad.addColorStop(1, th.newsBg2);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = th.newsBorder;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+      ctx.strokeStyle = th.newsBorder;
+      ctx.globalAlpha = 0.4;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(8, 8, W - 16, H - 16);
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = th.newsSoft;
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(dateStr.toUpperCase(), pad, 30);
+      ctx.textAlign = 'right';
+      ctx.fillText('WORLD NEWS', W - pad, 30);
+
+      ctx.beginPath();
+      ctx.moveTo(pad, 36);
+      ctx.lineTo(W - pad, 36);
+      ctx.strokeStyle = th.newsInk;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      if (flagImg) {
+        ctx.drawImage(flagImg, pad, 44, 46, 30);
+        ctx.strokeStyle = th.newsInk;
+        ctx.strokeRect(pad, 44, 46, 30);
+      }
+
+      ctx.fillStyle = th.newsInk;
+      ctx.font = '900 28px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText((paper || 'МИРОВЫЕ ВЕСТИ').toUpperCase(), W / 2, 69);
+
+      ctx.beginPath();
+      ctx.moveTo(pad, 80); ctx.lineTo(W - pad, 80);
+      ctx.moveTo(pad, 84); ctx.lineTo(W - pad, 84);
+      ctx.strokeStyle = th.newsInk;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.font = 'bold 23px Georgia, serif';
+      ctx.fillText((hdl || 'Заголовок').toUpperCase(), W / 2, 114);
+      y = 130;
+
+      if (mainImg) {
+        ctx.fillStyle = '#181614';
+        ctx.fillRect(pad, y, innerW, imgH + 6);
+        drawFilteredImage(ctx, mainImg, pad + 3, y + 3, innerW - 6, imgH, vintage);
+        y += imgH + 6;
+        if (cap) {
+          ctx.fillStyle = th.newsSoft;
+          ctx.font = 'italic 12px Georgia, serif';
+          ctx.fillText(cap, W / 2, y + 15);
+          y += 22;
+        } else {
+          y += 10;
+        }
+      }
+
+      if (bodyLines.length > 0) {
+        ctx.fillStyle = th.newsInk;
+        ctx.font = '16px Georgia, serif';
+        ctx.textAlign = 'left';
+        for (let line of bodyLines) {
+          ctx.fillText(line, pad, y + 16);
+          y += lineH;
+        }
+        y += 12;
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(pad, y); ctx.lineTo(W - pad, y);
+      ctx.strokeStyle = th.newsSoft;
+      ctx.globalAlpha = 0.4;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      y += 12;
+
+      drawButtons(ctx, W, y, th);
+      drawStamp(ctx, W, stamp);
+
+    } else if (mode === 'event') {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, th.evBg1);
+      grad.addColorStop(1, th.evBg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = th.evBorder;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(3, 3, W - 6, 48);
+      ctx.beginPath();
+      ctx.moveTo(3, 51); ctx.lineTo(W - 3, 51);
+      ctx.strokeStyle = th.evBorder;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      let titleX = 18;
+      if (flagImg) {
+        ctx.drawImage(flagImg, 16, 12, 42, 28);
+        ctx.strokeStyle = th.evBorder;
+        ctx.strokeRect(16, 12, 42, 28);
+        titleX = 68;
+      }
+
+      ctx.fillStyle = th.evTitle;
+      ctx.font = 'bold 18px Georgia, serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(hdl || 'Событие', titleX, 33);
+
+      ctx.fillStyle = '#a8a296';
+      ctx.font = '11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(dateStr, W - 16, 31);
+
+      y = 64;
+
+      if (mainImg) {
+        ctx.strokeStyle = th.evBorder;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad, y, innerW, imgH);
+        drawFilteredImage(ctx, mainImg, pad, y, innerW, imgH, vintage);
+        y += imgH + 14;
+      }
+
+      if (bodyLines.length > 0) {
+        ctx.fillStyle = 'rgba(10, 12, 11, 0.55)';
+        ctx.fillRect(pad, y, innerW, bodyH);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(pad, y, innerW, bodyH);
+
+        ctx.fillStyle = th.evText;
+        ctx.font = '15px "Segoe UI", sans-serif';
+        ctx.textAlign = 'left';
+        let ty = y + 22;
+        for (let line of bodyLines) {
+          ctx.fillText(line, pad + 12, ty);
+          ty += lineH;
+        }
+        y += bodyH + 14;
+      }
+
+      drawButtons(ctx, W, y, th);
+      drawStamp(ctx, W, stamp);
+
+    } else {
+      ctx.fillStyle = th.supBg;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = th.supBorder;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+
+      if (flagImg) {
+        ctx.drawImage(flagImg, 20, 18, 52, 34);
+        ctx.strokeStyle = th.supBorder;
+        ctx.strokeRect(20, 18, 52, 34);
+      }
+
+      ctx.fillStyle = th.supAccent;
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText((paper || 'SUPER EVENT').toUpperCase() + (dateStr ? ' • ' + dateStr : ''), W / 2, 26);
+
+      ctx.fillStyle = '#f5eedc';
+      ctx.font = 'bold 23px Georgia, serif';
+      ctx.fillText((hdl || 'СУПЕР-ИВЕНТ').toUpperCase(), W / 2, 54);
+
+      y = 70;
+      const mediaH = mainImg ? imgH : 180;
+      ctx.fillStyle = '#090a09';
+      ctx.fillRect(4, y, W - 8, mediaH);
+
+      if (mainImg) {
+        drawFilteredImage(ctx, mainImg, 4, y, W - 8, mediaH, vintage);
+      } else {
+        ctx.fillStyle = '#555';
+        ctx.font = '13px "Segoe UI", sans-serif';
+        ctx.fillText('[ Прикрепите картинку или нажмите Ctrl+V ]', W / 2, y + mediaH / 2);
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(4, y); ctx.lineTo(W - 4, y);
+      ctx.moveTo(4, y + mediaH); ctx.lineTo(W - 4, y + mediaH);
+      ctx.strokeStyle = th.supBorder;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      y += mediaH + 14;
+
+      if (bodyLines.length > 0) {
+        ctx.fillStyle = '#e0d8c8';
+        ctx.font = 'italic 16px Georgia, serif';
+        ctx.textAlign = 'center';
+        for (let line of bodyLines) {
+          ctx.fillText(line, W / 2, y + 16);
+          y += lineH;
+        }
+        y += 14;
+      }
+
+      drawButtons(ctx, W, y, th);
+      drawStamp(ctx, W, stamp);
+    }
+  }
+
+  function downloadPNG() {
+    const canvas = document.getElementById('previewCanvas');
+    const raw = document.getElementById('hdlIn').value.trim() || 'HoI4_Event';
+    const filename = raw.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, '_').slice(0, 35) + '.png';
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  renderOpts();
+  renderCanvas();
+</script>
+</body>
+</html>
