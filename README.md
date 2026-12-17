@@ -3,7 +3,6 @@
 
 [Русский](#-описание-проекта) | [English](#-project-overview)
 
-> **[Открыть студию онлайн / Launch Live Studio](https://ganjimas.github.io/hoi4-event-studio/)**
 
 ---
 
@@ -50,6 +49,5 @@ Works 100% offline with zero external dependencies.
 
 ## Автор / Author
 
-**Димитрий Уральчик** — [GitHub](https://github.com/Ganjimas/hoi4-event-studio)
+**Димитрий Уральчик** — [GitHub](https://github.com/Ganjimas)
 
-Лицензия / License: **MIT**
