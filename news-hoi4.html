@@ -698,5 +698,16 @@
   renderOpts();
   renderCanvas();
 </script>
+  <script>
+  (function() {
+    const sb = document.querySelector('.sidebar');
+    if (!sb) return;
+    const ft = document.createElement('div');
+    ft.style.cssText = 'padding:10px 16px;background:#111312;border-top:1px solid #383d39;font-size:11px;color:#939792;display:flex;justify-content:space-between;align-items:center;';
+    ft.innerHTML = '<span>© 2026 Димитрий Уральчик</span><a href="https://github.com" target="_blank" style="color:#c8a86b;text-decoration:none;font-weight:600;">GitHub ↗</a>';
+    sb.appendChild(ft);
+  })();
+</script>
+
 </body>
 </html>
